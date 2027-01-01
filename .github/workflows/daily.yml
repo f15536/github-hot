@@ -1,0 +1,80 @@
+name: 每日更新
+
+on:
+  schedule:
+    # UTC 22:47，也就是台灣早上 06:47。前幾天要補歷史資料，最長約 65 分鐘，8 點前會完成。
+    # 避開整點，因為整點排隊的人最多，常常延遲。
+    - cron: '47 22 * * *'
+  workflow_dispatch:
+  # 改了頁面就重新部署，用現有的榜單資料，不重抓
+  push:
+    branches: [main]
+    paths: ['site/**', 'wrangler.jsonc', '.github/workflows/daily.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    name: 抓資料、算榜單
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    concurrency: collect
+    permissions:
+      contents: write # 把歷史資料存回 data 分支
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 載入歷史資料
+        run: bash scripts/state.sh load
+      - name: 抓資料、算榜單
+        run: node scripts/daily.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: 存回歷史資料
+        run: bash scripts/state.sh save
+      # 榜單到這裡已經存好了。下面兩步失敗的話，新上榜的專案只是先顯示原本的說明，不影響更新
+      - name: 寫中文摘要
+        continue-on-error: true
+        timeout-minutes: 45 # 程式自己 30 分鐘就會收尾，這是保險
+        run: node scripts/summarize.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 存回中文摘要
+        continue-on-error: true
+        run: bash scripts/state.sh save
+
+  deploy:
+    name: 部署到 Cloudflare
+    needs: collect
+    if: ${{ !failure() && !cancelled() }} # push 時 collect 會略過，仍然要部署
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v7
+      - name: 換上最新的榜單
+        run: |
+          bash scripts/state.sh load
+          if [ -f state/boards.json ]; then
+            cp state/boards.json site/data/boards.json
+          else
+            echo '::notice::還沒有正式資料，先部署範例資料。到 Actions 手動執行一次「每日更新」就會換成正式榜單。'
+          fi
+      - name: 確認有沒有設定 Cloudflare
+        id: cloudflare
+        run: |
+          echo "ready=${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}" >> "$GITHUB_OUTPUT"
+      - name: 尚未設定，略過部署
+        if: steps.cloudflare.outputs.ready != 'true'
+        run: echo '::warning::還沒設定 CLOUDFLARE_API_TOKEN 和 CLOUDFLARE_ACCOUNT_ID，這次不部署。步驟在 README。'
+      - name: 部署
+        if: steps.cloudflare.outputs.ready == 'true'
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

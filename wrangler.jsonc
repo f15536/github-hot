@@ -1,0 +1,6 @@
+{
+  // 只有靜態檔案，沒有伺服器程式。name 會變成網址：github-hot.<你的子網域>.workers.dev
+  "name": "github-hot",
+  "compatibility_date": "2026-12-30",
+  "assets": { "directory": "./site" }
+}

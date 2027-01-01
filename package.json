@@ -1,0 +1,13 @@
+{
+  "name": "github-hot",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "daily": "node scripts/daily.mjs",
+    "summarize": "node --env-file-if-exists=.env scripts/summarize.mjs",
+    "try-summaries": "node --env-file-if-exists=.env scripts/summarize.mjs --try",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

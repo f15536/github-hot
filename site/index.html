@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant" data-board="gain">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GitHub 熱榜</title>
+  <meta name="description" content="每天看 GitHub 上誰在漲：新增 star、爬升速度、總 star 與創作者排行，每個專案都附中文摘要。">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffd33d'/%3E%3Cpath d='M7 25v-5h4v5zm7 0v-9h4v9zm7 0V7h4v18z' fill='%2314151c'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400..800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#board">跳到榜單</a>
+
+  <header class="bar">
+    <a class="brand" href="./">GitHub 熱榜</a>
+
+    <nav class="boards" aria-label="榜單">
+      <span class="thumb" aria-hidden="true"></span>
+      <a href="?board=gain" data-board="gain">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.600 9.700l5.8-.8z"/></svg>
+        <span>新增榜</span>
+      </a>
+      <a href="?board=climb" data-board="climb">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.500 17 6-6 4 4 7-7.500M15 7.500h5.500V13"/></svg>
+        <span>爬升榜</span>
+      </a>
+      <a href="?board=total" data-board="total">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M4 12h11M4 17.500h7"/></svg>
+        <span>總榜</span>
+      </a>
+      <a href="?board=creators" data-board="creators">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11.500a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20.500c.6-3.900 3.600-6 7.500-6s6.900 2.100 7.500 6"/></svg>
+        <span>創作者榜</span>
+      </a>
+    </nav>
+
+    <p class="fresh" id="fresh"></p>
+  </header>
+
+  <main id="board" tabindex="-1" aria-busy="true">
+    <div class="controls">
+      <fieldset class="seg" id="period">
+        <legend class="sr">統計期間</legend>
+        <span class="thumb" aria-hidden="true"></span>
+        <label><input type="radio" name="period" value="1d"><span>昨日</span></label>
+        <label><input type="radio" name="period" value="7d"><span>7 天</span></label>
+        <label><input type="radio" name="period" value="30d"><span>30 天</span></label>
+      </fieldset>
+
+      <fieldset class="seg two" id="kind" hidden>
+        <legend class="sr">創作者類型</legend>
+        <span class="thumb" aria-hidden="true"></span>
+        <label><input type="radio" name="kind" value="people"><span>個人</span></label>
+        <label><input type="radio" name="kind" value="orgs"><span>組織</span></label>
+      </fieldset>
+
+      <label class="search">
+        <span class="sr">搜尋榜單</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 17.500a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM15.700 15.700l4.800 4.800"/></svg>
+        <input id="q" type="search" placeholder="搜尋名稱、摘要或主題…" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+
+      <label class="pick" id="lang-pick"><span class="sr">程式語言</span><select id="lang"><option value="">所有語言</option></select></label>
+      <label class="pick" id="topic-pick"><span class="sr">主題</span><select id="topic"><option value="">所有主題</option></select></label>
+    </div>
+
+    <div class="note">
+      <p id="note"></p>
+      <button type="button" id="clear" hidden>清除篩選</button>
+    </div>
+
+    <section class="lead" id="lead" aria-labelledby="headline" hidden>
+      <div class="lead-text">
+        <img class="avatar big" id="lead-avatar" alt="" width="88" height="88" hidden>
+        <h1 id="headline"></h1>
+        <p class="lead-sum" id="lead-sum"></p>
+        <div class="lead-act" id="lead-act"></div>
+      </div>
+      <div id="lead-chart"></div>
+    </section>
+
+    <ol class="rows" id="rows" role="list"></ol>
+
+    <section class="blank" id="blank">
+      <h2 id="blank-title">載入榜單中…</h2>
+      <p id="blank-text"></p>
+      <button type="button" class="btn" id="blank-act" hidden></button>
+    </section>
+
+    <p class="sr" id="live" role="status"></p>
+    <noscript><p>這個網站需要開啟 JavaScript 才能顯示榜單。</p></noscript>
+  </main>
+
+  <footer class="foot">
+    <h2>榜單怎麼算</h2>
+    <dl>
+      <div><dt>新增榜</dt><dd>期間內多了幾顆 star，由多到少。看的是大家最近在關注什麼。</dd></div>
+      <div><dt>爬升榜</dt><dd>期間新增除以期初總數。期初不到 1,000 顆的一律以 1,000 顆計算，避免剛建立的專案出現誇張的倍數。</dd></div>
+      <div><dt>上榜條件</dt><dd>總數 1,000 顆以上的公開專案，而且昨日至少新增 20 顆、7 天 50 顆、30 天 100 顆。昨日指更新前的 24 小時。</dd></div>
+      <div><dt>走勢圖</dt><dd>最近 30 天每天新增的 star，上色的部分是目前選的期間。每張圖以自己的單日最高值為準，只看形狀，不互相比高低。</dd></div>
+      <div><dt>中文摘要</dt><dd>由 AI 根據專案說明和 README 產生，可能有誤，請以原專案為準。</dd></div>
+      <div><dt>資料來源</dt><dd>GitHub 公開 API，每天早上更新一次。本站與 GitHub 官方無關。</dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

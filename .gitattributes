@@ -1,0 +1,2 @@
+# 換行一律用 LF，在 Windows 上改過的 shell 腳本才能在 GitHub Actions 執行
+* text=auto eol=lf
